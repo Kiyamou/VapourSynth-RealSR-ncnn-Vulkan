@@ -32,14 +32,23 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 3
+            api4: 'OFF'
+          - api: 4
+            api4: 'ON'
+
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           submodules: 'recursive'
 
       - name: cache-vulkansdk
         id: cache-vulkansdk
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: ${{env.VULKAN_SDK_VERSION}}
           key: vulkansdk-linux-${{env.VULKAN_SDK_VERSION}}
@@ -56,12 +65,9 @@ jobs:
         run:  |
           wget https://github.com/vapoursynth/vapoursynth/archive/refs/tags/${{env.VAPOURSYNTH_VERSION}}.tar.gz
           tar -xzvf ${{env.VAPOURSYNTH_VERSION}}.tar.gz vapoursynth-${{env.VAPOURSYNTH_VERSION}}/include
-          mkdir src/vapoursynth
-          mv vapoursynth-${{env.VAPOURSYNTH_VERSION}}/include/VapourSynth.h src/vapoursynth/VapourSynth.h
-          mv vapoursynth-${{env.VAPOURSYNTH_VERSION}}/include/VSHelper.h src/vapoursynth/VSHelper.h
+          mv vapoursynth-${{env.VAPOURSYNTH_VERSION}}/include src/vapoursynth
           export VULKAN_SDK=$(pwd)/${{env.VULKAN_SDK_VERSION}}/x86_64
-          mkdir build && cd build
-          cmake -DVAPOURSYNTH_INCLUDE_DIR=../src/vapoursynth ..
+          cmake -S . -B build -DVAPOURSYNTH_INCLUDE_DIR="$(pwd)/src/vapoursynth" -DUSE_VAPOURSYNTH_API4=${{matrix.api4}} -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 
       - name: build
         run: cmake --build build -j 2
@@ -70,23 +76,32 @@ jobs:
         run: strip build/librealsrnv.so
 
       - name: upload artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: linux-vapoursynth-realsr-ncnn-vulkan
+          name: linux-vapoursynth-realsr-ncnn-vulkan-api${{matrix.api}}
           path: build/librealsrnv.so
 
   build-windows:
 
     runs-on: windows-latest
 
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 3
+            api4: 'OFF'
+          - api: 4
+            api4: 'ON'
+
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           submodules: 'recursive'
 
       - name: cache-vulkansdk
         id: cache-vulkansdk
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: ${{env.VULKAN_SDK_VERSION}}
           key: vulkansdk-windows-${{env.VULKAN_SDK_VERSION}}
@@ -105,21 +120,15 @@ jobs:
         run:  |
           curl -s -L https://github.com/vapoursynth/vapoursynth/archive/refs/tags/${{env.VAPOURSYNTH_VERSION}}.tar.gz -o ${{env.VAPOURSYNTH_VERSION}}.tar.gz
           tar -xzvf ${{env.VAPOURSYNTH_VERSION}}.tar.gz vapoursynth-${{env.VAPOURSYNTH_VERSION}}/include
-          mkdir "C:/Program Files/VapourSynth/sdk/include/vapoursynth"
-          mv vapoursynth-${{env.VAPOURSYNTH_VERSION}}/include/VapourSynth.h "C:/Program Files/VapourSynth/sdk/include/vapoursynth/VapourSynth.h"
-          mv vapoursynth-${{env.VAPOURSYNTH_VERSION}}/include/VSHelper.h "C:/Program Files/VapourSynth/sdk/include/vapoursynth/VSHelper.h"
+          mv vapoursynth-${{env.VAPOURSYNTH_VERSION}}/include src/vapoursynth
           $env:VULKAN_SDK="$(pwd)/${{env.VULKAN_SDK_VERSION}}"
-          mkdir build && cd build
-          cmake ..
+          cmake -S . -B build -DVAPOURSYNTH_INCLUDE_DIR="$pwd/src/vapoursynth" -DUSE_VAPOURSYNTH_API4=${{matrix.api4}} "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
 
       - name: build
-        run: cmake --build build -j 2
-
-      - name: strip
-        run: strip build/Debug/realsrnv.dll
+        run: cmake --build build --config Release -j 2
 
       - name: upload artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: windows-vapoursynth-realsr-ncnn-vulkan
-          path: build/Debug/realsrnv.dll
+          name: windows-vapoursynth-realsr-ncnn-vulkan-api${{matrix.api}}
+          path: build/Release/realsrnv.dll
