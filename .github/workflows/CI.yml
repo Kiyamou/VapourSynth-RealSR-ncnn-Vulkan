@@ -57,7 +57,7 @@ jobs:
       - name: vulkansdk
         if: steps.cache-vulkansdk.outputs.cache-hit != 'true'
         env:
-          VULKAN_SDK: ${{env.GITHUB_WORKSPACE}}/${{env.VULKAN_SDK_VERSION}}/x86_64
+          VULKAN_SDK: ${{github.workspace}}/${{env.VULKAN_SDK_VERSION}}/x86_64
         run: |
           version="${VULKAN_SDK_VERSION%.*}"
           for component in Vulkan-Headers Vulkan-Loader; do
@@ -117,7 +117,7 @@ jobs:
       - name: vulkansdk
         if: steps.cache-vulkansdk.outputs.cache-hit != 'true'
         env:
-          VULKAN_SDK: ${{env.GITHUB_WORKSPACE}}/${{env.VULKAN_SDK_VERSION}}
+          VULKAN_SDK: ${{github.workspace}}/${{env.VULKAN_SDK_VERSION}}
         run: |
           $version = ([version]$env:VULKAN_SDK_VERSION).ToString(3)
           foreach ($component in 'Vulkan-Headers', 'Vulkan-Loader') {
